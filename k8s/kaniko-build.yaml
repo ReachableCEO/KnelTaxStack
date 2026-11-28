@@ -27,7 +27,7 @@ spec:
           args:
             - --dockerfile=/workspace/compose/engine.Dockerfile
             - --context=dir:///workspace
-            - --destination=kneltaxstack-engine:20241128-k3s
+            - --destination=kneltaxstack-engine:20241128-k3s-r2
             - --no-push
             - --tar-path=/output/engine.tar
             - --cache=false

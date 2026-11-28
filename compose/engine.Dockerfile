@@ -8,6 +8,9 @@ COPY connect/ /app/connect/
 COPY TaxSoftware/ /app/TaxSoftware/
 COPY ots/build/ /app/ots/build/
 COPY tests/fixtures/ /app/tests/fixtures/
+# Test layer baked in (t15 follow-up): pytest loop runs in-cluster without
+# runtime pip/egress. requests = connect/firefly import-time dep.
+RUN pip install --no-cache-dir pytest requests
 ENV PYTHONPATH=/app
 # Default: offline 2024 run (no network, no connector env needed)
 CMD ["python", "-m", "taxengine.engine", "2024", "--offline"]
