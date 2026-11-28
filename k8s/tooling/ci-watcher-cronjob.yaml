@@ -1,0 +1,71 @@
+---
+# CI watcher CronJob — runs ci/image-watcher.py (Redmine #1492 CI automation).
+# SEAT LEVER in k8s/tooling/ — OUT of Flux scope (hostPath repo mount; Flux-owned
+# resources must not depend on seat files). Apply: kubectl apply -f (this file).
+# Gitea Actions ruled out: 0 registered runners repo-wide + POST /actions/jobs = 405
+# (no manual trigger API) — in-cluster watcher needs no new infra.
+#
+# The watcher executes the CURRENT repo copy of ci/image-watcher.py on every tick
+# (gitops-of-one): no rebuild needed to change watcher behavior. The image: below
+# pins the source commit whose CI recipe this manifest encodes.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: image-watcher
+  namespace: kneltaxstack-dev
+  labels:
+    part-of: kneltaxstack
+spec:
+  schedule: "*/10 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 660
+      template:
+        metadata:
+          labels:
+            part-of: kneltaxstack
+        spec:
+          restartPolicy: Never
+          imagePullSecrets:
+            - name: kneltaxstack-registry-push
+          serviceAccountName: image-watcher
+          tolerations:
+            - key: ultix.dev/only
+              operator: Exists
+              effect: NoSchedule
+          nodeSelector:
+            ultix.dev/owner: founder-agent
+          containers:
+            - name: watcher
+              image: git.knownelement.com/knel/kneltaxstack:9cb6b09
+              command: ["python3", "/workspace/ci/image-watcher.py"]
+              env:
+                - name: REG_USER
+                  valueFrom:
+                    secretKeyRef: {name: kneltaxstack-bot, key: username}
+                - name: REG_TOKEN
+                  valueFrom:
+                    secretKeyRef: {name: kneltaxstack-bot, key: gitea_token}
+                - name: CI_BRANCH
+                  value: scaffold/initial-stack
+              volumeMounts:
+                - name: repo
+                  mountPath: /workspace
+                - name: out
+                  mountPath: /out
+          volumes:
+            - name: repo
+              hostPath:
+                path: /data2/TSGCOO/KNELTaxStack
+                type: Directory
+            - name: out
+              hostPath:
+                path: /data2/TSGCOO/.imagebuild-kneltaxstack
+                type: DirectoryOrCreate
+            - name: bot
+              secret:
+                secretName: kneltaxstack-bot

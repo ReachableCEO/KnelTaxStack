@@ -16,6 +16,10 @@
 # Secret kneltaxstack-registry-push = vault item knel-taxstack-bot
 # (dedicated bot, knel-taxstack-bot@, scope write:package; #1492 step c — interim
 # sre-vp borrow retired). Lives cluster-side only, never in repo.
+#  - CI AUTOMATION (#1492): image-watcher CronJob (k8s/tooling/ci-watcher-*.yaml) runs
+#    ci/image-watcher.py every 10 min — new HEADs get built+pushed automatically
+#    (registry = dedup state). This Job file remains the seat manual lever; keep
+#    destinations/args in sync with job_spec() in the watcher.
 # Tar fallback kept: a failed push still yields /output/engine.tar.
 apiVersion: batch/v1
 kind: Job

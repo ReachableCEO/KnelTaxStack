@@ -55,3 +55,11 @@
    (after branch conventions settle).
 6. PARKED (founder): tsys2/tsys9 convert-or-leave, extra kubeconfigs in reachableceo/.kube,
    K3S_TOKEN rotation, old repo copy delete, DNS-53 pinning for kneltaxstack-dev.
+- CI automation (#1492): image-watcher CronJob (seat lever, k8s/tooling/ci-watcher-*.yaml,
+  SA+Role+RoleBinding incl.) runs ci/image-watcher.py every 10 min — polls branch HEAD
+  as knel-taxstack-bot, dedups via registry (HEAD :<sha> 200 = built), runs kaniko Job
+  with dual destination (<sha> + :toolbox) on miss, verifies digest pair after build.
+  Gitea Actions NOT used: zero runners registered + POST /actions/jobs = 405 (no trigger
+  API). Watcher code runs live from hostPath (gitops-of-one) — edits need no rebuild.
+  CronJobs consume :toolbox (moving HEAD alias); tag==commit audit law lives in registry.
+  First automated build: 7f39a28 -> sha256:a592e9cc93c8… (13:30 UTC tick, ~7 min end-to-end).
