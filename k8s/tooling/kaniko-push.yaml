@@ -1,0 +1,62 @@
+# KNELTaxStack — kaniko push to the Gitea OCI registry (git.knownelement.com).
+# Registry cutover per Redmine #1492.
+# Auth law: imagePullSecrets only feed the kubelet's PULL; kaniko reads
+# /kaniko/.docker/config.json — so the push secret is MOUNTED there
+# (secret volume, items .dockerconfigjson -> config.json).
+# Secret kneltaxstack-registry-push = vault item knel-registry-push
+# (sre-vp bot, scope write:package); lives cluster-side only, never in repo.
+# Tar fallback kept: a failed push still yields /output/engine.tar.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: engine-image-push
+  namespace: kneltaxstack-dev
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app: kneltaxstack-imagepush
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      tolerations:
+        - key: ultix.dev/only
+          operator: Exists
+          effect: NoSchedule
+      nodeSelector:
+        ultix.dev/owner: founder-agent
+      containers:
+        - name: kaniko
+          image: gcr.io/kaniko-project/executor:debug
+          args:
+            - --dockerfile=/workspace/compose/engine.Dockerfile
+            - --context=dir:///workspace
+            - --destination=git.knownelement.com/knel/kneltaxstack:9cb6b09
+            - --tar-path=/output/engine.tar
+            - --cache=false
+          volumeMounts:
+            - name: repo
+              mountPath: /workspace
+            - name: out
+              mountPath: /output
+            - name: pushcreds
+              mountPath: /kaniko/.docker
+              readOnly: true
+      volumes:
+        - name: repo
+          hostPath:
+            path: /data2/TSGCOO/KNELTaxStack
+            type: Directory
+        - name: out
+          hostPath:
+            path: /data2/TSGCOO/.imagebuild-kneltaxstack
+            type: DirectoryOrCreate
+        - name: pushcreds
+          secret:
+            secretName: kneltaxstack-registry-push
+            items:
+              - key: .dockerconfigjson
+                path: config.json
+      imagePullSecrets:
+        - name: kneltaxstack-registry-push
