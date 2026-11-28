@@ -1,0 +1,44 @@
+# KNELTaxStack dev — pytest-in-k3s Job (t15: in-cluster test loop).
+# Runs the LIVE repo (hostPath mount) with the k3s-built engine image,
+# so red/green TDD gates measure repo state, not a baked copy.
+# Expected reds: OTS-referencing tests (test_solver, test_otsfile, parts of
+# engine/mapping/connectors) are legacy pending the MeF compute-layer rework.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: pytest-repo
+  namespace: kneltaxstack-dev
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app: kneltaxstack-pytest
+    spec:
+      restartPolicy: Never
+      tolerations:
+        - key: ultix.dev/only
+          operator: Exists
+          effect: NoSchedule
+      nodeSelector:
+        ultix.dev/owner: founder-agent
+      containers:
+        - name: pytest
+          image: kneltaxstack-engine:20241128-k3s
+          imagePullPolicy: Never
+          workingDir: /repo
+          env:
+            - name: PYTHONPATH
+              value: /repo
+          command:
+            - /bin/sh
+            - -c
+            - pip install --no-cache-dir pytest requests > /tmp/pip.log 2>&1; PIPRC=$?; echo "=== PIP_RC=$PIPRC ==="; if [ $PIPRC -ne 0 ]; then tail -20 /tmp/pip.log; exit $PIPRC; fi; python -m pytest tests/ -v --tb=short -p no:cacheprovider > /tmp/pytest.log 2>&1; RC=$?; echo "=== PYTEST_RC=$RC ==="; tail -60 /tmp/pytest.log; exit $RC
+          volumeMounts:
+            - name: repo
+              mountPath: /repo
+      volumes:
+        - name: repo
+          hostPath:
+            path: /data2/TSGCOO/KNELTaxStack
+            type: Directory
