@@ -1,0 +1,9 @@
+Title:  US Federal 1040 Tax Form - 2024
+
+Status	Single	{ Single, Married/Joint, Head_of_House, Married/Sep, Widow(er) }
+
+L1a
+L25a		;	{ Federal income tax withheld. }
+
+{ --- Schedule 1: Additional Income --- }
+S1_3		;	{ Business income/loss. (Sched C) }

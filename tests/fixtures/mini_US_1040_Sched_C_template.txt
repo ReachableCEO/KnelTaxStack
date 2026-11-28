@@ -1,0 +1,9 @@
+Title:  1040 Schedule C Tax Form - 2024
+
+YourName:
+L1		{ Gross receipts }
+
+L8		{ Advertising }
+L22		{ Supplies (not in Part III) }
+L25		{ Utilities }
+L26		{ Wages (less employment credits) }

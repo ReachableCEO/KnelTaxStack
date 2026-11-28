@@ -50,9 +50,19 @@ def test_template_missing_year_raises():
     raise AssertionError("expected FileNotFoundError for far-future year")
 
 
-def test_write_ots_input_copies_template_and_sets_year(tmp_path):
-    path = engine.write_ots_input(2024, tmp_path)
-    text = path.read_text()
+def test_write_input_copies_template_sets_year_preserves_lines(tmp_path):
+    """Engine path rewritten (run_year does template->write_input->solve);
+    contract unchanged: template copied, Title year set, L1a survives."""
+    from taxengine import otsfile
+
+    dst = tmp_path / "US_1040_2024.txt"
+    wrote = otsfile.write_input(
+        engine.template_path("US_1040", 2024),
+        dst,
+        {"Status": "Single", "S1_3": 0.0},
+        allow_negative_keys={"S1_3"},
+    )
+    text = Path(wrote).read_text()
     assert f"US Federal 1040 Tax Form - {2024}" in text
     # template structure preserved: L1a line still present
     assert "L1a" in text
