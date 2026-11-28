@@ -1,0 +1,17 @@
+# KNELTaxStack gitignore
+# secrets and local env only; source dirs are real code, not ignored
+.env
+compose/.env
+*/token*.txt
+*.token
+runs/
+extracts/
+*.local.yml
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+target/
+
+# OTS build artifacts
+ots/build/

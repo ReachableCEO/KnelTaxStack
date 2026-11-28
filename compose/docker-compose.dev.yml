@@ -1,0 +1,28 @@
+# compose/docker-compose.dev.yml — development tooling only.
+# Real source instances (Firefly III / Dolibarr / Paperless-ngx) stay where
+# they live; connectors hit them over the network via env vars.
+# This file exists so the glue code can be built and tested hermetically.
+services:
+  taxengine:
+    build:
+      context: ..
+      dockerfile: compose/taxengine.Dockerfile
+    environment:
+      FIREFLY_URL: ${FIREFLY_URL:-}
+      FIREFLY_TOKEN: ${FIREFLY_TOKEN:-}
+      DOLIBARR_URLS: ${DOLIBARR_URLS:-}
+      DOLIBARR_TOKENS: ${DOLIBARR_TOKENS:-}
+      PAPERLESS_URL: ${PAPERLESS_URL:-}
+      PAPERLESS_TOKEN: ${PAPERLESS_TOKEN:-}
+    volumes:
+      - ..:/app
+    working_dir: /app
+    command: ["python", "-m", "pytest", "-q", "tests"]
+
+  ots:
+    build:
+      context: ..
+      dockerfile: compose/ots.Dockerfile
+    volumes:
+      - ../TaxSoftware:/src:ro
+      - ../ots/build:/out
