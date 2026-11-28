@@ -1,0 +1,46 @@
+# KNELTaxStack dev — mef-emit Maven build/test Job (t16-b: Java 21 + JAXB toolchain).
+# Default run = green toolchain proof (irs-gated tests excluded by surefire).
+# After SOR schema packages are vendored: run with
+#   -Dgroups=irs-gated  to prove codegen + validation gates.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: mef-emit-build
+  namespace: kneltaxstack-dev
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app: kneltaxstack-mefbuild
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      tolerations:
+        - key: ultix.dev/only
+          operator: Exists
+          effect: NoSchedule
+      nodeSelector:
+        ultix.dev/owner: founder-agent
+      containers:
+        - name: maven
+          image: docker.io/library/maven:3.9-eclipse-temurin-21
+          workingDir: /workspace/mef-emit
+          command:
+            - /bin/sh
+            - -c
+            - mvn -B -ntp test > /tmp/mvn.log 2>&1; RC=$?; echo "=== MVN_RC=$RC ==="; grep -E "Tests run|BUILD|ERROR" /tmp/mvn.log | head -20; exit $RC
+          volumeMounts:
+            - name: repo
+              mountPath: /workspace
+            - name: m2cache
+              mountPath: /root/.m2
+      volumes:
+        - name: repo
+          hostPath:
+            path: /data2/TSGCOO/KNELTaxStack
+            type: Directory
+        - name: m2cache
+          hostPath:
+            path: /data2/TSGCOO/.m2-kneltaxstack
+            type: DirectoryOrCreate
