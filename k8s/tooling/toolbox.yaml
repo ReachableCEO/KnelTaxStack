@@ -1,3 +1,9 @@
+# Seat root-equivalent lever (TSGCOO has no sudo). hostPID + nsenter is a
+# DOCUMENTED seat capability (HANDOFF-TSGCOO-SEAT.md); removing it would
+# remove the only root path on this seat — not a step (f) change.
+# Registry-native as of 2026-11-28: pulls the SAME image the CronJobs run
+# (pull secret via imagePullSecrets; imagePullPolicy Always — the
+# ctr-import + imagePullPolicy:Never pathway is retired, #1492 step f).
 apiVersion: v1
 kind: Pod
 metadata:
@@ -14,10 +20,12 @@ spec:
       effect: NoSchedule
   nodeSelector:
     ultix.dev/owner: founder-agent
+  imagePullSecrets:
+    - name: kneltaxstack-registry-push
   containers:
     - name: toolbox
-      image: docker.io/library/kneltaxstack-engine:20241128-k3s
-      imagePullPolicy: Never
+      image: git.knownelement.com/knel/kneltaxstack:toolbox
+      imagePullPolicy: Always
       securityContext:
         privileged: true
       command: ["sleep", "infinity"]

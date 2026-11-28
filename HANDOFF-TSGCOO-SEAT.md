@@ -1,46 +1,57 @@
-# KNELTaxStack — TSGCOO Seat Handoff (2026-11-28, refreshed post-fleet + post-t15)
+# KNELTaxStack — TSGCOO Seat Handoff (2026-11-28, refreshed post-Flux-adoption)
 
 ## Identity & access (TSGCOO seat)
-- Git identity: name "TSYS Group COO" <TSGCOO@turnsys.com> (existing .gitconfig)
+- Git identity for app repo: `git -c user.name=reachableceo -c user.email=reachableceo@knownelement.com commit` (founder ruling)
 - Gitea SSH key: /data2/TSGCOO/.ssh/kneltaxstack_ed25519 — REGISTERED AND WORKING
   (port 29418). Durable config: ~/.ssh/config `Host git.knownelement.com` block with
   AddressFamily inet (v6-preferred DNS + v4-only Gitea SSH was the push/fetch hang root cause).
+  NOTE: this key authenticates AS reachableceo (KNEL org Owner) — there is no tsgcoo Gitea login.
 - Kubeconfig: /data2/TSGCOO/.kube/config (working cache; vault item creds/pfv-k8s-admin-kubeconfig is authoritative)
 - NO passwordless sudo on this seat. Root-equivalent lever = privileged toolbox pod
-  (k8s/toolbox.yaml) + `nsenter -t 1 -m -u -i -n` — PROVEN for k3s ctr images import.
-  (`ctr import <` via stdin redirect fails with "open : no such file"; pass the explicit tar path.)
+  (k8s/tooling/toolbox.yaml, hostPID) + `nsenter -t 1 -m -u -i -n`. Toolbox is
+  REGISTRY-NATIVE since 2026-11-28: pulls git.knownelement.com/knel/kneltaxstack:toolbox
+  (digest-identical to the <sha> tag by build law — see kaniko-push.yaml header).
 
 ## Canonical paths
-- Repo: /data2/TSGCOO/KNELTaxStack (branch scaffold/initial-stack @ d9840e3 = origin, in sync)
-- Build output: /data2/TSGCOO/.imagebuild-kneltaxstack (engine.tar, root-owned after kaniko run)
+- Repo: /data2/TSGCOO/KNELTaxStack (branch scaffold/initial-stack; Flux consumes THIS branch)
 - Coordination (canonical): /data2/TSGCOO/MIGRATION-COORDINATION.md
 - Old repo copy: /home/reachableceo/KNELTaxStack (delete after founder approval)
 
-## Git/push state (SUPERSEDES "push blocked" era)
-- Push RESOLVED and routine: `git push origin scaffold/initial-stack` works from this seat.
-  Root cause was IPv6 address-family selection, NOT a server defect (Gitea SSH answers IPv4 only).
-- Pushed this session: 552f6fb (pytest job), d9840e3 (baked test deps, r2 image).
+## DEPLOYMENT MODEL — Flux GitOps (replaces all hand-apply/ctr-import flows)
+- Flux owns kneltaxstack-dev: GitRepository kneltaxstack -> scaffold/initial-stack@6524eb5,
+  Kustomization kneltaxstack -> k8s/overlays/pfv-k8s-dev, prune=TRUE (since PR KNEL/k8s#245, 84371e6e).
+  Reconcile interval 10m; force with: kubectl annotate --overwrite kustomization/{kneltaxstack,flux-system}
+  -n flux-system reconcile.fluxcd.io/requestedAt="$(date +%s)"
+- Owned+pruned objects: namespace kneltaxstack-dev, CronJobs engine-offline-smoke + pytest-repo.
+  DELETE-RECONCILE IS LIVE: deleting a Flux-owned object self-heals within one interval (proven).
+- NOT Flux-owned (hand-applied, prune cannot touch them): Secret kneltaxstack-registry-push,
+  k8s/tooling/* on-demand Jobs (engine-image-push, mef-emit-build), toolbox pod.
+- IMAGE LAW: CronJobs run git.knownelement.com/knel/kneltaxstack:<git-sha> — tag == commit,
+  enforced via overlay images transformer (k8s/overlays/pfv-k8s-dev/kustomization.yaml).
+- BUILD LAW: exactly one pathway = k8s/tooling/kaniko-push.yaml (kaniko, auth via mounted
+  /kaniko/.docker/config.json — imagePullSecrets do NOT feed kaniko push). Every run pushes a
+  digest-identical tag pair: <git-sha> + :toolbox. Retag procedure in the file header.
+- Registry: Gitea container registry (git.knownelement.com). Push identity = vault item
+  knel-registry-push (sre-vp bot, write:package) -> Secret kneltaxstack-registry-push.
+  Dedicated bot identity = follow-up (Redmine #1492 step c).
 
 ## Project state
-- Founder rulings in force: full MeF stack (OTS DEPRECATED — compute-layer rework pending;
-  compose/engine.Dockerfile still bakes ots/build); push to origin required; TDD red/green;
-  Java 21 + JAXB MeF emitter approved (mef-emit/ = README skeleton only); batch Job = healthy terminal state.
-- Fleet-wide tailscale conversion DONE: 7/7 reachable nodes on 100.x, MTU 1230, cross-node
-  pod DNS proven. Placement law unchanged: toleration ultix.dev/only + nodeSelector ultix.dev/owner=founder-agent.
-- Docker-free build+test chain PROVEN end-to-end: kaniko Job → tar → toolbox/ctr import →
-  Jobs on node-local image. Image kneltaxstack-engine:20241128-k3s-r2 (config digest d8631f62…,
-  manifest digest 47b21390…) now bakes pytest+requests — no runtime pip.
-- t15 DONE: k8s/pytest-job.yaml runs the LIVE repo (hostPath) on r2 image → 32/32 PASSED
-  (0.74s). All OTS-referencing tests pass green at this layer; no legacy-red exists.
-  TDD loop = edit repo → kubectl delete+reapply job → red/green.
+- Founder rulings in force: full MeF stack (OTS deprecated; MefEmitEngine fail-closed stub in
+  place, ComputeEngine select_engine() gating — Redmine #1489, Discourse ADR 702); push required;
+  TDD red/green; Java 21 + JAXB emitter (mef-emit/); 40/40 tests green in-cluster.
+- t15/t16 line: pytest CronJob runs LIVE repo every 30m on the registry image (tag 9cb6b09
+  == commit 9cb6b09, pytest+requests baked — no runtime pip).
+- ctr-import era RETIRED (2026-11-28): no kubectl-apply-CronJob flow, no tar import, no
+  node-local-only images. kaniko tar fallback retained inside kaniko-push.yaml for forensics.
 
 ## Open items / next moves (ordered)
-1. Verify IRS MeF XSD sources + vendor under mef-emit/src/main/xsd/<form-year>/
-   (mef-emit README says location NOT yet verified — this is the F1/F2 prerequisite).
-2. MeF emitter skeleton build (Maven + JAXB xjc plugin, Java 21) once XSDs vendored.
-3. Compute-layer rework: cut OTS from Dockerfile/tests — all tests currently green,
-   so rework is additive hygiene, not a rescue.
-4. PARKED (founder): local OCI registry go/no-go (removes ctr-import dependency),
-   tsys2/tsys9 convert-or-leave, extra kubeconfigs in reachableceo/.kube, K3S_TOKEN rotation,
-   old repo copy delete.
-5. DNS-53 pinning decision for kneltaxstack-dev (fleet DNS is Technitium-run).
+1. FOUNDER-ONLY (Redmine #1490, HIGH): IRS e-file application — EFIN + e-Services SOR access.
+   Gates BOTH MeF schemas (1040-family XSDs are not public) and transmit. Start early — weeks lead time.
+2. CI automation for image builds (kaniko-push on commit; today = manual Job edit+reapply). Redmine #1492.
+3. Dedicated registry bot identity (retire interim sre-vp). Redmine #1492 step c.
+4. Compute-layer rework tail: cut OTS from compose/engine.Dockerfile + tests (additive hygiene,
+   all green today). ADR 702.
+5. Fleet switch app-repo branch scaffold/initial-stack -> main = one-line GitRepository change
+   (after branch conventions settle).
+6. PARKED (founder): tsys2/tsys9 convert-or-leave, extra kubeconfigs in reachableceo/.kube,
+   K3S_TOKEN rotation, old repo copy delete, DNS-53 pinning for kneltaxstack-dev.

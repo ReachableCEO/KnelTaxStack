@@ -1,5 +1,15 @@
 # KNELTaxStack — kaniko push to the Gitea OCI registry (git.knownelement.com).
-# Registry cutover per Redmine #1492.
+# Registry cutover per Redmine #1492. THIS is the only image-build pathway
+# (kaniko-build.yaml ctr-import era retired, #1492 step f).
+# USAGE LAW (read before every run):
+#  - Every run MUST produce a digest-identical tag pair:
+#      git.knownelement.com/knel/kneltaxstack:<git-sha>   (CronJobs: tag==commit law)
+#      git.knownelement.com/knel/kneltaxstack:toolbox     (seat root-lever pod; digest-identical)
+#    To retag for a NEW commit: update BOTH destinations below to the new
+#    <git-sha>, then: kubectl -n kneltaxstack-dev delete job engine-image-push
+#    and re-apply this file (Job pod template is immutable).
+#  - Tag 9cb6b09 exists @ sha256:16bc8120…85d4 (image == git commit 9cb6b09).
+#  - :toolbox currently points at the 9cb6b09 build — same digest, by law.
 # Auth law: imagePullSecrets only feed the kubelet's PULL; kaniko reads
 # /kaniko/.docker/config.json — so the push secret is MOUNTED there
 # (secret volume, items .dockerconfigjson -> config.json).
@@ -33,6 +43,7 @@ spec:
             - --dockerfile=/workspace/compose/engine.Dockerfile
             - --context=dir:///workspace
             - --destination=git.knownelement.com/knel/kneltaxstack:9cb6b09
+            - --destination=git.knownelement.com/knel/kneltaxstack:toolbox
             - --tar-path=/output/engine.tar
             - --cache=false
           volumeMounts:
