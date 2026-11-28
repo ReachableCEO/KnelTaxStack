@@ -114,7 +114,24 @@ def load_sch_c_extract(run_dir: Path) -> list[dict]:
     return txs
 
 
-def run_year(year: int, out_dir: str = "taxengine/runs", offline: bool = False) -> Path:
+def run_year(
+    year: int,
+    out_dir: str = "taxengine/runs",
+    offline: bool = False,
+    engine_obj: "object | None" = None,
+) -> Path:
+    """Run a tax year. engine_obj: a taxengine.compute.ComputeEngine.
+
+    Engine identity (engine_id/engine_version/diagnostics) is disclosed
+    in the manifest — a tax result that cannot name its engine is a
+    defect. A mef-emit selection FAILS CLOSED here (no OTS compute is
+    performed under a mef-emit selection; there is no fallback, ever).
+    """
+    from taxengine import compute as _compute  # lazy: avoids import cycle
+
+    eng = engine_obj if engine_obj is not None else _compute.select_engine()
+    if isinstance(eng, _compute.MefEmitEngine):
+        eng.compute(year, out_dir=out_dir, offline=offline)  # raises: fail closed
     run_dir = Path(out_dir) / str(year)
     run_dir.mkdir(parents=True, exist_ok=True)
     extracts: dict[str, str] = {}
@@ -170,6 +187,9 @@ def run_year(year: int, out_dir: str = "taxengine/runs", offline: bool = False) 
     manifest = {
         "mode": "offline" if offline else "online",
         "year": year,
+        "engine_id": eng.engine_id,
+        "engine_version": eng.engine_version,
+        "diagnostics": _compute._ots_deprecation_diagnostics(year),
         "assumptions": assumptions,
         "extracts": extracts,
         "sched_c_mapping": {
