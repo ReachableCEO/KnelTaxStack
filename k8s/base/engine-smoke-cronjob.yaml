@@ -3,6 +3,11 @@
 # 100% k3s via Flux gitops (Redmine #1492). Batch workload: healthy
 # terminal state is Job Complete. Placement law in base (binding fleet-wide):
 # dev runs ONLY on the ultix worker (toleration + nodeSelector).
+# REGISTRY-NATIVE (cutover proven 2026-11-28): image lives in the Gitea OCI
+# registry at git.knownelement.com/knel/kneltaxstack; tags are git commit
+# SHAs built by k8s/tooling/kaniko-push.yaml. imagePullSecrets feed the
+# kubelet PULL (secret kneltaxstack-registry-push; kaniko PUSH auth is a
+# separate mount — see tooling/kaniko-push.yaml header).
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -21,6 +26,8 @@ spec:
             app: kneltaxstack-engine
         spec:
           restartPolicy: Never
+          imagePullSecrets:
+            - name: kneltaxstack-registry-push
           tolerations:
             - key: ultix.dev/only
               operator: Exists
@@ -29,8 +36,8 @@ spec:
             ultix.dev/owner: founder-agent
           containers:
             - name: engine
-              image: kneltaxstack-engine:20241128-k3s
-              imagePullPolicy: Never
+              image: git.knownelement.com/knel/kneltaxstack:9cb6b09
+              imagePullPolicy: IfNotPresent
               env:
                 - name: TAX_OUT_DIR
                   value: /out

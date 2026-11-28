@@ -1,12 +1,15 @@
 # Overlay: pfv-k8s dev environment (the single k3s worker, ultix-streaming).
 # All tag pinning is an environment concern and lives here — base carries
-# no version policy. Registry cutover (Gitea OCI registry, #1492) will add:
-#   - newTag -> registry tag, imagePullPolicy IfNotPresent
-#   - patches: imagePullSecrets (kneltaxstack-registry bot)
+# the full registry reference, overlay pins the tag to the built commit SHA.
+# Tag provenance: git.knownelement.com/knel/kneltaxstack:<sha> is built and
+# pushed by k8s/tooling/kaniko-push.yaml (arg --destination, edit + reapply
+# the Job per commit; CI automation = follow-up, Redmine #1492).
+# Registry cutover proven 2026-11-28: push sha256:16bc8120 (job bb3f456),
+# kubelet pull+run green. Tag 9cb6b09 == git commit 9cb6b09.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../base
 images:
-  - name: kneltaxstack-engine
-    newTag: 20241128-k3s-r2
+  - name: git.knownelement.com/knel/kneltaxstack
+    newTag: 9cb6b09

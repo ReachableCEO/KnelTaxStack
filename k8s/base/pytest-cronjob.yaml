@@ -1,8 +1,10 @@
 # KNELTaxStack dev — pytest-in-k3s, Flux-managed CronJob (t15 loop).
-# Runs the LIVE repo (hostPath mount) with the k3s-built engine image,
+# Runs the LIVE repo (hostPath mount) with the registry engine image,
 # so the in-cluster test gate measures repo state, not a baked copy.
 # Suite invariant: 40/40 green per Redmine #1489. Runs every 30 minutes;
 # red suite = Failed job = visible Flux-adjacent signal.
+# REGISTRY-NATIVE (cutover proven 2026-11-28): image from Gitea OCI
+# registry; pull-side auth via imagePullSecrets (kneltaxstack-registry-push).
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -21,6 +23,8 @@ spec:
             app: kneltaxstack-pytest
         spec:
           restartPolicy: Never
+          imagePullSecrets:
+            - name: kneltaxstack-registry-push
           tolerations:
             - key: ultix.dev/only
               operator: Exists
@@ -29,8 +33,8 @@ spec:
             ultix.dev/owner: founder-agent
           containers:
             - name: pytest
-              image: kneltaxstack-engine:20241128-k3s-r2
-              imagePullPolicy: Never
+              image: git.knownelement.com/knel/kneltaxstack:9cb6b09
+              imagePullPolicy: IfNotPresent
               workingDir: /repo
               env:
                 - name: PYTHONPATH
