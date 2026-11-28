@@ -1,15 +1,15 @@
 # Overlay: pfv-k8s dev environment (the single k3s worker, ultix-streaming).
 # All tag pinning is an environment concern and lives here — base carries
 # the full registry reference, overlay pins the tag to the built commit SHA.
-# Tag provenance: git.knownelement.com/knel/kneltaxstack:<sha> is built and
-# pushed by k8s/tooling/kaniko-push.yaml (arg --destination, edit + reapply
-# the Job per commit; CI automation = follow-up, Redmine #1492).
-# Registry cutover proven 2026-11-28: push sha256:16bc8120 (job bb3f456),
-# kubelet pull+run green. Tag 9cb6b09 == git commit 9cb6b09.
+# Deploy semantics (#1492 CI automation): CronJobs consume :toolbox — the moving
+# HEAD alias the image-watcher re-pushes on every tracked-branch commit (Always
+# pull). Tag==commit audit law lives in the registry: every build is ALSO tagged
+# <git-sha> (7f39a28 -> sha256:a592e9cc, 3e5dff8 -> sha256:c989f775 proven).
+# CI: k8s/tooling/ci-watcher-*.yaml + ci/image-watcher.py (auto-build on push).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../base
 images:
   - name: git.knownelement.com/knel/kneltaxstack
-    newTag: 9cb6b09
+    newTag: toolbox
