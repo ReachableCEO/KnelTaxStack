@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: toolbox
+  namespace: kneltaxstack-dev
+  labels:
+    app: kneltaxstack-toolbox
+spec:
+  hostPID: true
+  automountServiceAccountToken: false
+  tolerations:
+    - key: ultix.dev/only
+      operator: Exists
+      effect: NoSchedule
+  nodeSelector:
+    ultix.dev/owner: founder-agent
+  containers:
+    - name: toolbox
+      image: docker.io/library/kneltaxstack-engine:20241128-k3s
+      imagePullPolicy: Never
+      securityContext:
+        privileged: true
+      command: ["sleep", "infinity"]
+      volumeMounts:
+        - name: host
+          mountPath: /host
+  volumes:
+    - name: host
+      hostPath:
+        path: /
+        type: Directory

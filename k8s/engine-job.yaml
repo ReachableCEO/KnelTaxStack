@@ -28,7 +28,7 @@ spec:
         ultix.dev/owner: founder-agent
       containers:
         - name: engine
-          image: kneltaxstack-engine:20241128
+          image: kneltaxstack-engine:20241128-k3s
           imagePullPolicy: Never
           env:
             - name: TAX_OUT_DIR
