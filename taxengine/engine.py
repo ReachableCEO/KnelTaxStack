@@ -196,13 +196,21 @@ def run_year(year: int, out_dir: str = "taxengine/runs", offline: bool = False) 
     return run_dir
 
 
-def main() -> None:
-    offline = "--offline" in sys.argv
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+def main(argv: list[str] | None = None) -> None:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    offline = "--offline" in argv
+    out_dir = "taxengine/runs"
+    if "--out-dir" in argv:
+        i = argv.index("--out-dir")
+        if i + 1 >= len(argv):
+            print("usage: python -m taxengine.engine <year> [--offline] [--out-dir DIR]", file=sys.stderr)
+            raise SystemExit(2)
+        out_dir = argv[i + 1]
+    args = [a for a in argv if not a.startswith("--") and a != out_dir]
     if len(args) != 1 or not args[0].isdigit():
-        print("usage: python -m taxengine.engine <year> [--offline]", file=sys.stderr)
+        print("usage: python -m taxengine.engine <year> [--offline] [--out-dir DIR]", file=sys.stderr)
         raise SystemExit(2)
-    run_dir = run_year(int(args[0]), offline=offline)
+    run_dir = run_year(int(args[0]), out_dir=out_dir, offline=offline)
     print(f"tax-year run complete: {run_dir}")
 
 

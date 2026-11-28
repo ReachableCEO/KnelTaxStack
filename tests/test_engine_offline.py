@@ -70,6 +70,14 @@ def test_offline_run_maps_sc_values_when_extract_given(tmp_path):
     assert manifest["bridge"]["sched_c_net_profit_to_S1_3"] == -500.0
 
 
+@needs_bins
+def test_cli_out_dir_flag(tmp_path):
+    """k3s Job contract: CLI must accept --out-dir (batch runner writes to
+    a mounted path, not the image's default relative dir)."""
+    engine.main(["2024", "--offline", "--out-dir", str(tmp_path)])
+    assert (tmp_path / "2024" / "manifest.json").exists()
+
+
 def test_online_mode_without_env_raises(tmp_path):
     with pytest.raises(RuntimeError):
         engine.run_year(2024, out_dir=str(tmp_path), offline=False)
