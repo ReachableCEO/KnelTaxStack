@@ -32,8 +32,8 @@
   /kaniko/.docker/config.json — imagePullSecrets do NOT feed kaniko push). Every run pushes a
   digest-identical tag pair: <git-sha> + :toolbox. Retag procedure in the file header.
 - Registry: Gitea container registry (git.knownelement.com). Push identity = vault item
-  knel-registry-push (sre-vp bot, write:package) -> Secret kneltaxstack-registry-push.
-  Dedicated bot identity = follow-up (Redmine #1492 step c).
+  knel-taxstack-bot (dedicated bot user knel-taxstack-bot, token id 332, scope write:package)
+  -> Secret kneltaxstack-registry-push. Interim sre-vp (knel-registry-push) RETIRED.
 
 ## Project state
 - Founder rulings in force: full MeF stack (OTS deprecated; MefEmitEngine fail-closed stub in

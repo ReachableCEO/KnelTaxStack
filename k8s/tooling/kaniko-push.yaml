@@ -8,13 +8,14 @@
 #    To retag for a NEW commit: update BOTH destinations below to the new
 #    <git-sha>, then: kubectl -n kneltaxstack-dev delete job engine-image-push
 #    and re-apply this file (Job pod template is immutable).
-#  - Tag 9cb6b09 exists @ sha256:16bc8120…85d4 (image == git commit 9cb6b09).
-#  - :toolbox currently points at the 9cb6b09 build — same digest, by law.
+#  - Current digests: 9cb6b09/toolbox -> sha256:193605a1 (2026-11-28 bot-push run;
+#    kaniko builds are NOT reproducible — the invariant is tag==commit, not the digest).
 # Auth law: imagePullSecrets only feed the kubelet's PULL; kaniko reads
 # /kaniko/.docker/config.json — so the push secret is MOUNTED there
 # (secret volume, items .dockerconfigjson -> config.json).
-# Secret kneltaxstack-registry-push = vault item knel-registry-push
-# (sre-vp bot, scope write:package); lives cluster-side only, never in repo.
+# Secret kneltaxstack-registry-push = vault item knel-taxstack-bot
+# (dedicated bot, knel-taxstack-bot@, scope write:package; #1492 step c — interim
+# sre-vp borrow retired). Lives cluster-side only, never in repo.
 # Tar fallback kept: a failed push still yields /output/engine.tar.
 apiVersion: batch/v1
 kind: Job
