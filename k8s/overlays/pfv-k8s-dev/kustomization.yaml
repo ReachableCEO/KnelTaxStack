@@ -1,0 +1,12 @@
+# Overlay: pfv-k8s dev environment (the single k3s worker, ultix-streaming).
+# All tag pinning is an environment concern and lives here — base carries
+# no version policy. Registry cutover (Gitea OCI registry, #1492) will add:
+#   - newTag -> registry tag, imagePullPolicy IfNotPresent
+#   - patches: imagePullSecrets (kneltaxstack-registry bot)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+images:
+  - name: kneltaxstack-engine
+    newTag: 20241128-k3s-r2

@@ -1,0 +1,19 @@
+# Base = the complete Flux-managed estate of KNELTaxStack.
+# Namespace is declared here so the overlay is self-contained; adopting an
+# existing namespace is idempotent (server-side apply coexists with the
+# hand-applied last-applied annotation until cutover).
+# Placement law (toleration + nodeSelector) lives in base manifests —
+# binding, not environment-specific.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: kneltaxstack-dev
+resources:
+  - namespace.yaml
+  - engine-smoke-cronjob.yaml
+  - pytest-cronjob.yaml
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: kneltaxstack
+      app.kubernetes.io/managed-by: flux
+    includeSelectors: false
+    includeTemplates: true

@@ -1,0 +1,49 @@
+# KNELTaxStack dev — pytest-in-k3s, Flux-managed CronJob (t15 loop).
+# Runs the LIVE repo (hostPath mount) with the k3s-built engine image,
+# so the in-cluster test gate measures repo state, not a baked copy.
+# Suite invariant: 40/40 green per Redmine #1489. Runs every 30 minutes;
+# red suite = Failed job = visible Flux-adjacent signal.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: pytest-repo
+spec:
+  schedule: "*/30 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        metadata:
+          labels:
+            app: kneltaxstack-pytest
+        spec:
+          restartPolicy: Never
+          tolerations:
+            - key: ultix.dev/only
+              operator: Exists
+              effect: NoSchedule
+          nodeSelector:
+            ultix.dev/owner: founder-agent
+          containers:
+            - name: pytest
+              image: kneltaxstack-engine:20241128-k3s-r2
+              imagePullPolicy: Never
+              workingDir: /repo
+              env:
+                - name: PYTHONPATH
+                  value: /repo
+              command:
+                - /bin/sh
+                - -c
+                - python -m pytest tests/ -v --tb=short -p no:cacheprovider > /tmp/pytest.log 2>&1; RC=$?; echo "=== PYTEST_RC=$RC ==="; tail -60 /tmp/pytest.log; exit $RC
+              volumeMounts:
+                - name: repo
+                  mountPath: /repo
+          volumes:
+            - name: repo
+              hostPath:
+                path: /data2/TSGCOO/KNELTaxStack
+                type: Directory

@@ -1,0 +1,40 @@
+# KNELTaxStack dev — offline engine smoke, Flux-managed CronJob.
+# Migrated from hand-applied Job (engine-job.yaml) per founder directive:
+# 100% k3s via Flux gitops (Redmine #1492). Batch workload: healthy
+# terminal state is Job Complete. Placement law in base (binding fleet-wide):
+# dev runs ONLY on the ultix worker (toleration + nodeSelector).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: engine-offline-smoke
+spec:
+  schedule: "17 4 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        metadata:
+          labels:
+            app: kneltaxstack-engine
+        spec:
+          restartPolicy: Never
+          tolerations:
+            - key: ultix.dev/only
+              operator: Exists
+              effect: NoSchedule
+          nodeSelector:
+            ultix.dev/owner: founder-agent
+          containers:
+            - name: engine
+              image: kneltaxstack-engine:20241128-k3s
+              imagePullPolicy: Never
+              env:
+                - name: TAX_OUT_DIR
+                  value: /out
+              command:
+                - /bin/sh
+                - -c
+                - python -m taxengine.engine 2024 --offline --out-dir /out && echo '=== MANIFEST ===' && cat /out/2024/manifest.json
